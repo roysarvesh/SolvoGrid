@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Third Eye AI — Issue Resolution</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header>
+        <div class="eyebrow"><span></span> AGENTIC ISSUE RESOLUTION</div>
+        <h1>Third Eye AI</h1>
+        <p>Bring the context. We’ll find the signal and map a safe route to resolution.</p>
+      </header>
+      <section class="workspace">
+        <form id="issue-form" class="panel" novalidate>
+          <label for="issue">What’s going wrong?</label>
+          <textarea id="issue" name="issue" placeholder="Example: Users receive a blank dashboard after signing in…" required></textarea>
+          <label for="context">Helpful context <span>optional</span></label>
+          <textarea id="context" name="context" placeholder="Steps to reproduce, expected vs actual behavior, device/browser, error messages, recent changes…"></textarea>
+          <label class="drop-zone" for="images">
+            <input id="images" type="file" accept="image/png,image/jpeg,image/webp" multiple />
+            <strong>Attach evidence</strong>
+            <small>Drop screenshots here or choose up to 4 PNG, JPG, or WebP images.</small>
+          </label>
+          <div id="previews" class="previews" aria-live="polite"></div>
+          <button id="submit" type="submit">Analyze issue <span>→</span></button>
+          <p class="privacy">Images are sent only for this analysis and are not stored by this app.</p>
+        </form>
+        <section class="panel result-panel" aria-live="polite">
+          <div class="result-heading"><span class="status-dot"></span><span id="result-label">Agent ready</span></div>
+          <div id="result" class="result empty">
+            <div class="eye">◉</div>
+            <h2>A second set of eyes, on demand.</h2>
+            <p>Submit an issue with any relevant screenshots. Your resolution plan will appear here.</p>
+          </div>
+        </section>
+      </section>
+    </main>
+    <script src="/app.js"></script>
+  </body>
+</html>
