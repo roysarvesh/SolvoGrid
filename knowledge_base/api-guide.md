@@ -1,13 +1,36 @@
-# Third AI API Guide
+# API Guide
 
-All REST endpoints are versioned under `/v1` and require `Authorization: Bearer <service-token>`. Service tokens are created in Admin > API Tokens. Tokens are shown only once and must be stored in an approved secret manager.
+## POST /chat
 
-## Search
+Send a support question and receive a grounded answer.
 
-`POST /v1/search` accepts `workspace_id`, `query`, and an optional `limit` from 1 to 20. The default limit is 5. A successful response returns `results`, each with `document_id`, `title`, `snippet`, and `source_url`.
+Request body:
+```json
+{ "session_id": "abc123", "message": "How do I reset my password?" }
+```
 
-Use `401` for missing or invalid tokens, `403` when the token lacks workspace access, and `429` when the per-token rate limit is exceeded. The default API rate limit is 60 requests per minute per token.
+Response includes `source` (`rag` or `fallback`), `confidence`, and
+`unverified` (true when the answer is pending admin review).
 
-## Index status
+## POST /feedback
 
-`GET /v1/workspaces/{workspace_id}/index-status` returns `ready`, `syncing`, or `failed`. Search may return partial results while the index status is `syncing`.
+Submit a 1-5 rating and optional comment for a prior answer.
+
+## POST /documents/upload
+
+Admin-only in practice: upload a Markdown, PDF, DOCX, or HTML file to add it
+directly to the trusted knowledge base.
+
+## GET /admin/pending
+
+List answers awaiting admin review.
+
+## POST /admin/pending/{id}/approve
+
+Approve a pending answer. This writes it into the knowledge base as a
+resolved case, re-embeds it, and makes it available to future users via
+RAG directly.
+
+## POST /admin/pending/{id}/reject
+
+Discard a pending answer without adding it to the knowledge base.

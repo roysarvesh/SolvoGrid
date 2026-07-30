@@ -1,13 +1,25 @@
-# Troubleshooting Guide
+# Troubleshooting
 
-## No search results
+## The chat endpoint returns a 503 error
 
-First confirm the workspace ID and that the index status is `ready`. Then verify the connector completed an initial sync and that the searching user has permission to the source document. A newly uploaded source can take up to 15 minutes to appear after the connector reports successful synchronization.
+This means both the primary model (Ollama) and the fallback model
+(HuggingFace) failed to generate a response.
 
-## Connector authentication failed
+1. Confirm Ollama is running: `ollama list` should show `qwen2.5:7b` in the
+   installed models.
+2. Confirm `OLLAMA_HOST` in `.env` matches where Ollama is actually listening
+   (default `http://localhost:11434`).
+3. Confirm `HUGGINGFACE_API_TOKEN` is set and valid if the fallback path is
+   being exercised.
 
-For `E401_CONNECTOR_AUTH`, reconnect the source from Admin > Sources. The administrator must authorize the connector using an account that can read the selected source. Do not repeatedly retry with the same expired credential; it will not refresh the connector authorization.
+## Answers are always low-confidence
 
-## Plugin cannot sign in
+Low confidence usually means the knowledge base doesn't contain content
+relevant to the question. Upload the relevant documentation via
+`/documents/upload`, or approve a fallback answer through the admin review
+queue so it becomes part of the trusted knowledge base.
 
-Check that third-party cookies are allowed for the organization identity provider and that the browser clock is accurate. If the error persists after signing out and reopening the plugin, collect the plugin version and the exact error code before escalating.
+## The vector store seems empty after restart
+
+Check that `CHROMA_PERSIST_DIR` points to a writable, persistent directory
+and hasn't been deleted between runs.

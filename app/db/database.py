@@ -1,63 +1,54 @@
-"""SQLite connection and schema lifecycle."""
-import sqlite3
+"""SQLite engine and session management via SQLAlchemy 2.0 style."""
+
+from collections.abc import Generator
+from sqlalchemy import create_engine
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+
+from app.core.config import get_settings
 from pathlib import Path
 
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS conversations (
-    id TEXT PRIMARY KEY,
-    created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    conversation_id TEXT NOT NULL,
-    role TEXT NOT NULL CHECK(role IN ('user', 'assistant')),
-    content TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    FOREIGN KEY (conversation_id) REFERENCES conversations(id)
-);
-CREATE TABLE IF NOT EXISTS tickets (
-    id TEXT PRIMARY KEY,
-    conversation_id TEXT NOT NULL,
-    issue TEXT NOT NULL,
-    reason TEXT NOT NULL,
-    status TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    resolution TEXT,
-    resolved_at TEXT,
-    knowledge_published_at TEXT,
-    FOREIGN KEY (conversation_id) REFERENCES conversations(id)
-);
-CREATE TABLE IF NOT EXISTS feedback (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    conversation_id TEXT NOT NULL,
-    rating TEXT NOT NULL,
-    comment TEXT,
-    created_at TEXT NOT NULL,
-    FOREIGN KEY (conversation_id) REFERENCES conversations(id)
-);
-"""
+class Base(DeclarativeBase):
+    """Declarative base class every ORM model inherits from."""
 
 
-def get_connection(database_path: Path) -> sqlite3.Connection:
-    """Open a SQLite connection configured for row access and foreign keys."""
-    database_path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(database_path, check_same_thread=False)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    return connection
+def _build_engine():
+    settings = get_settings()
+
+    db_path = settings.sqlite_db_path.resolve()
+    db_url = f"sqlite:///{db_path}"
+
+    print("DATABASE URL:", db_url)
+    print("DATABASE FILE:", db_path)
+    print("ABSOLUTE PATH:", db_path)
+    print("PARENT EXISTS:", db_path.parent.exists())
+    print("FILE EXISTS:", db_path.exists())
+
+    return create_engine(
+        db_url,
+        connect_args={"check_same_thread": False},
+    )
+
+engine = _build_engine()
+
+SessionLocal = sessionmaker(
+    bind=engine,
+    autoflush=False,
+    autocommit=False,
+)
+
+def init_db() -> None:
+    """Create all tables if they don't exist. Called once at app startup.
+    For a real production system this would be replaced by Alembic migrations;
+    create_all() is intentionally simple for this stage of the project."""
+    from app.db import models  # noqa: F401  (ensures models are registered on Base)
+
+    Base.metadata.create_all(bind=engine)
 
 
-def initialize_database(database_path: Path) -> None:
-    """Create all persistence tables if they do not exist."""
-    with get_connection(database_path) as connection:
-        connection.executescript(SCHEMA)
-        columns = {row[1] for row in connection.execute("PRAGMA table_info(tickets)").fetchall()}
-        for name, definition in {
-            "resolution": "TEXT",
-            "resolved_at": "TEXT",
-            "knowledge_published_at": "TEXT",
-        }.items():
-            if name not in columns:
-                connection.execute(f"ALTER TABLE tickets ADD COLUMN {name} {definition}")
+def get_db() -> Generator[Session, None, None]:
+    """FastAPI dependency: yields a request-scoped session, always closed after."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()

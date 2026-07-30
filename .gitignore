@@ -1,5 +1,11 @@
-.env
 __pycache__/
+*.pyc
+.env
+.venv/
+venv/
+data/*.db
+data/chroma/
+knowledge_base/resolved-cases/
 .pytest_cache/
-*.py[cod]
-data/
+*.egg-info/
+.DS_Store

@@ -1,82 +1,64 @@
-"""Request and response schemas for the support API."""
 from datetime import datetime
-from typing import Literal
 
 from pydantic import BaseModel, Field
 
 
 class ChatRequest(BaseModel):
-    """A support question with an optional client-owned conversation id."""
-
-    message: str = Field(min_length=3, max_length=8000)
-    conversation_id: str | None = Field(default=None, max_length=100)
+    session_id: str = Field(..., description="Client-generated id identifying the conversation")
+    message: str = Field(..., min_length=1)
 
 
-class SourceCitation(BaseModel):
-    """A documentation source used by an answer."""
-
-    source: str
-    excerpt: str
-    score: float | None = None
+class RetrievedChunkOut(BaseModel):
+    title: str
+    section: str | None = None
+    similarity_score: float
 
 
 class ChatResponse(BaseModel):
-    """Outcome of a support-agent turn."""
-
-    conversation_id: str
-    status: Literal["answered", "escalated", "unrelated"]
     answer: str
-    confidence: float = Field(ge=0, le=1)
-    sources: list[SourceCitation] = Field(default_factory=list)
-    ticket_id: str | None = None
+    source: str  # "rag" | "fallback"
+    confidence: float
+    unverified: bool = Field(
+        ..., description="True when this answer came from the fallback LLM and is pending admin review"
+    )
+    retrieved: list[RetrievedChunkOut] = []
 
 
 class FeedbackRequest(BaseModel):
-    """Feedback associated with one assistant response."""
-
-    conversation_id: str
-    rating: Literal["helpful", "not_helpful"]
-    comment: str | None = Field(default=None, max_length=2000)
-
-
-class TicketCreateRequest(BaseModel):
-    """Manual escalation request."""
-
-    conversation_id: str
-    issue: str = Field(min_length=3, max_length=8000)
-    reason: str = Field(min_length=3, max_length=1000)
+    session_id: str
+    query: str
+    rating: int = Field(..., ge=1, le=5)
+    comment: str | None = None
 
 
-class TicketResponse(BaseModel):
-    """Persisted technical-support ticket."""
-
-    ticket_id: str
-    conversation_id: str
-    issue: str
-    reason: str
+class PendingAnswerOut(BaseModel):
+    id: int
+    query: str
+    answer_text: str
+    source: str
+    confidence: float
     status: str
     created_at: datetime
-    resolution: str | None = None
-    resolved_at: datetime | None = None
+    reviewed_by: str | None
+    reviewed_at: datetime | None
 
 
-class TicketResolutionRequest(BaseModel):
-    """Engineer-reviewed ticket resolution approved for knowledge-base publication."""
-
-    resolution: str = Field(min_length=10, max_length=12000)
-    category: str = Field(default="resolved-cases", min_length=2, max_length=80)
+class ReviewRequest(BaseModel):
+    reviewed_by: str = Field(..., description="Admin identifier/username")
 
 
-class TicketResolutionResponse(BaseModel):
-    """Result of resolving a ticket and updating the knowledge base."""
-
-    ticket: TicketResponse
-    knowledge_base_file: str
-    indexed_chunks: int
+class KnowledgeDocumentOut(BaseModel):
+    id: int
+    title: str
+    path: str
+    chunk_count: int
+    source_type: str
+    last_updated: datetime
 
 
 class HealthResponse(BaseModel):
-    """Liveness and service readiness information."""
-
     status: str
-    vector_index_ready: bool
+    app: str
+    env: str
+    database: str
+    vector_store: str

@@ -1,11 +1,17 @@
-# Third AI Product Overview
+# Product Overview
 
-Third AI is an enterprise retrieval and workflow platform. Organizations connect approved content sources, create an indexed workspace, and let authorized users search that workspace through the Third AI API or plugin interface.
+Third Eye AI is a support platform that lets customers ask natural-language
+questions and receive answers grounded in internal documentation.
 
-Each workspace has an administrator, a unique workspace identifier, source connectors, and an embedding index. Search results only include documents the requesting user is permitted to access. Workspace owners can view ingestion health in Admin > Sources.
+## Core capabilities
 
-The supported deployment regions are `us-central` and `eu-west`. A workspace cannot change region after creation. Contact Technical Engineering for a region migration.
+- Retrieval-augmented answers sourced from the knowledge base.
+- Automatic fallback to a general-purpose model when the knowledge base
+  doesn't cover a topic.
+- An admin review queue so fallback answers are checked by a human before
+  they become part of the trusted knowledge base.
 
-## Supported integrations
+## Supported document formats
 
-Third AI currently supports the Chrome plugin, the REST API, and source connectors for Google Drive, SharePoint, and S3. A connector is active only after the initial synchronization has completed successfully.
+Markdown, PDF, DOCX, and HTML files can all be ingested into the knowledge
+base via the `/documents/upload` endpoint.
