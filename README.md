@@ -1,4 +1,4 @@
-# Third Eye AI — Enterprise Support Agent
+# SolvoGrid — Enterprise Support Agent
 
 A production-oriented RAG support agent built with FastAPI, Ollama (Qwen2.5),
 ChromaDB, and a HuggingFace fallback — following Clean Architecture.
